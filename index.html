@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bibliothèque FSM</title>
+  <meta name="claude:search" content="Écran d'ouverture de la Bibliothèque FSM, l'outil des fiches de sécurité machine. De petites machines dessinées (transpalette, gerbeur, chariot élévateur, nacelle B3, PIRL, presse à balles, scie à panneaux, filmeuse, autolaveuse) défilent sur un tapis roulant pendant le chargement, puis l'application s'ouvre.">
+  <meta name="description" content="Fiches de sécurité machine et notices des fabricants">
+  <meta name="theme-color" content="#0F172A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bibliothèque FSM">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    :root { --bg:#F6F7F9; --ink:#0F172A; --muted:#64748B; --line:#E2E8F0; --blue:#2563EB; --blue-soft:#DBEAFE; }
+    html, body { margin:0; height:100%; background:var(--bg); font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+    #app { position:fixed; inset:0; border:0; width:100%; height:100%; background:var(--bg); padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+    a.btn { display:inline-block; background:var(--ink); color:#fff; text-decoration:none; font-weight:700; padding:12px 20px; border-radius:10px; }
+    @media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation:none!important; transition:none!important; } }
+  </style>
+</head>
+<body>
+
+  <!-- ============ ÉCRAN D'OUVERTURE : DÉFILÉ DE MACHINES ============ -->
+  <style>
+    #splash { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px; background:var(--bg); z-index:5; transition:opacity .45s ease, transform .45s ease; }
+    #splash.fin { opacity:0; transform:scale(1.03); pointer-events:none; }
+    .scene { position:relative; width:min(340px, 86vw); aspect-ratio:17/12; background:#fff; border:1px solid var(--line); border-radius:24px; box-shadow:0 18px 40px -18px rgba(15,23,42,.25); overflow:hidden; }
+    .scene::before { content:""; position:absolute; left:0; right:0; top:0; height:58%; background:radial-gradient(ellipse at 50% 100%, var(--blue-soft), transparent 70%); opacity:.7; }
+    .machine { position:absolute; left:50%; bottom:23%; width:62%; transform:translateX(160%); transition:transform .42s cubic-bezier(.55,0,.75,.2); }
+    .machine.centre { transform:translateX(-50%); transition:transform .5s cubic-bezier(.2,1.35,.45,1) .16s; }
+    .machine.part { transform:translateX(-260%); }
+    .machine svg { display:block; width:100%; height:auto; overflow:visible; }
+    .machine .roue { transform-box:fill-box; transform-origin:center; }
+    .machine.roule .roue { animation:tourne .35s linear infinite; }
+    .machine.centre:not(.roule) svg { animation:pose .5s ease-out; }
+    @keyframes tourne { to { transform:rotate(360deg); } }
+    @keyframes pose { 0%{ transform:translateY(0); } 55%{ transform:translateY(2px); } 100%{ transform:translateY(0); } }
+    .tapis { position:absolute; left:6%; right:6%; bottom:14%; height:14%; }
+    .tapis svg { width:100%; height:100%; display:block; }
+    .bande { animation:defile .5s linear infinite; }
+    @keyframes defile { to { stroke-dashoffset:-24; } }
+    .rouleau { transform-box:fill-box; transform-origin:center; animation:tourne .6s linear infinite reverse; }
+    .nom { position:absolute; left:0; right:0; bottom:4%; text-align:center; font-size:13px; font-weight:800; letter-spacing:-.01em; color:var(--ink); transition:opacity .2s; }
+    .titre { font-size:22px; font-weight:900; letter-spacing:-.02em; }
+    .etat { font-size:13px; color:var(--muted); margin-top:-14px; min-height:18px; }
+    .points { display:flex; gap:6px; }
+    .points i { width:7px; height:7px; border-radius:99px; background:var(--line); transition:background .25s, width .25s; }
+    .points i.on { background:var(--ink); width:18px; }
+    .jauge { width:min(240px,70vw); height:4px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:-8px; }
+    .jauge b { display:block; height:100%; width:0; border-radius:99px; background:var(--blue); transition:width .6s ease; }
+    #secours { display:none; font-size:13px; color:var(--muted); }
+    #secours a { color:var(--blue); font-weight:700; }
+  </style>
+  <div id="splash" aria-live="polite">
+    <div class="scene" id="scene">
+      <div class="tapis" aria-hidden="true">
+        <svg viewBox="0 0 300 40" preserveAspectRatio="none">
+          <rect x="2" y="6" width="296" height="22" rx="11" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"/>
+          <line class="bande" x1="14" y1="6" x2="286" y2="6" stroke="#94A3B8" stroke-width="3" stroke-dasharray="12 12"/>
+          <g fill="#fff" stroke="#94A3B8" stroke-width="2">
+            <g class="rouleau"><circle cx="30" cy="17" r="7"/><line x1="30" y1="10" x2="30" y2="24"/></g>
+            <g class="rouleau"><circle cx="90" cy="17" r="7"/><line x1="90" y1="10" x2="90" y2="24"/></g>
+            <g class="rouleau"><circle cx="150" cy="17" r="7"/><line x1="150" y1="10" x2="150" y2="24"/></g>
+            <g class="rouleau"><circle cx="210" cy="17" r="7"/><line x1="210" y1="10" x2="210" y2="24"/></g>
+            <g class="rouleau"><circle cx="270" cy="17" r="7"/><line x1="270" y1="10" x2="270" y2="24"/></g>
+          </g>
+        </svg>
+      </div>
+      <div id="machines"></div>
+      <div class="nom" id="nomMachine"></div>
+    </div>
+    <div class="titre" id="titre">Bibliothèque FSM</div>
+    <div class="etat" id="etat">Chargement des fiches…</div>
+    <div class="points" id="points" aria-hidden="true"></div>
+    <div class="jauge" aria-hidden="true"><b id="jauge"></b></div>
+    <div id="secours">Le chargement est long… <a id="lien-direct" href="#" target="_top">Ouvrir directement</a></div>
+  </div>
+
+  <!-- ============ INSTALLATION (téléphone / tablette, dans le navigateur) ============ -->
+  <style>
+    #install { position:fixed; inset:0; display:none; overflow:auto; background:var(--bg); z-index:4; }
+    #install .wrap { max-width:460px; margin:0 auto; padding:max(28px,env(safe-area-inset-top)) 20px 32px; text-align:center; }
+    #install img.logo { width:88px; height:88px; border-radius:20px; box-shadow:0 10px 28px rgba(15,23,42,.18); }
+    #install h1 { font-size:22px; font-weight:900; margin:14px 0 4px; letter-spacing:-.02em; }
+    #install p.sous { margin:0 0 20px; color:var(--muted); font-size:14px; line-height:1.5; }
+    .carte { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; text-align:left; margin-bottom:14px; }
+    .carte ol { margin:8px 0 0; padding-left:22px; line-height:1.7; font-size:15px; }
+    .carte h2 { margin:0; font-size:15px; font-weight:800; }
+    .btn-install { display:none; width:100%; border:0; cursor:pointer; background:var(--ink); color:#fff; font-weight:700; font-size:16px; padding:15px 20px; border-radius:12px; margin-bottom:14px; }
+    .astuce { background:#EFF6FF; border:1px solid #BFDBFE; border-radius:12px; padding:12px 14px; font-size:13px; color:#1E3A8A; text-align:left; margin-bottom:16px; line-height:1.5; }
+    .lien-sans { display:inline-block; margin-top:6px; color:var(--blue); font-weight:700; font-size:14px; }
+    .ios-only, .autre-only { display:none; }
+    .partage { display:inline-block; vertical-align:middle; width:20px; height:20px; }
+  </style>
+  <div id="install">
+    <div class="wrap">
+      <img class="logo" src="icons/icon-192.png" alt="">
+      <h1>Bibliothèque FSM</h1>
+      <p class="sous">Les fiches de sécurité machine et les notices des fabricants.<br>Installez l'application pour l'ouvrir en un geste.</p>
+      <button id="btn-install" class="btn-install" type="button">📲 Installer l'application</button>
+      <div class="carte ios-only" id="aide-ios">
+        <h2>Sur iPhone / iPad (Safari)</h2>
+        <ol>
+          <li>Touchez le bouton <b>Partager</b>
+            <svg class="partage" viewBox="0 0 24 24" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg>
+            en bas de l'écran</li>
+          <li>Choisissez <b>Sur l'écran d'accueil</b></li>
+          <li>Touchez <b>Ajouter</b></li>
+        </ol>
+        <div style="font-size:12px;color:#94A3B8;margin-top:8px;">Cela ne fonctionne que dans Safari, pas dans Outlook ni Teams.</div>
+      </div>
+      <div class="carte autre-only" id="aide-autre">
+        <h2>Si le bouton d'installation n'apparaît pas</h2>
+        <ol>
+          <li>Ouvrez le menu du navigateur (<b>⋮</b> en haut à droite)</li>
+          <li>Touchez <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>)</li>
+          <li>Confirmez</li>
+        </ol>
+        <div style="font-size:12px;color:#94A3B8;margin-top:8px;">Sur Android, utilisez Chrome.</div>
+      </div>
+      <div class="astuce">💡 Au premier lancement, si un petit cadre avec une icône triste apparaît, actualisez la page. Cela ne se produit qu'une seule fois.</div>
+      <a id="lien-sans" class="lien-sans" href="?app=1">Ouvrir la bibliothèque sans installer</a>
+    </div>
+  </div>
+
+  <!-- ============ HORS LIGNE ============ -->
+  <style>
+    #hors-ligne { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; background:var(--bg); z-index:6; }
+    #hors-ligne img { width:88px; height:88px; border-radius:20px; box-shadow:0 10px 28px rgba(15,23,42,.18); }
+  </style>
+  <div id="hors-ligne">
+    <img src="icons/icon-192.png" alt="">
+    <h2 style="margin:0;">Pas de réseau</h2>
+    <p style="max-width:320px;margin:0;color:var(--muted);">La bibliothèque a besoin d'une connexion pour s'ouvrir. Reconnectez-vous, puis réessayez.</p>
+    <a class="btn" href="#" onclick="location.reload();return false;">Réessayer</a>
+  </div>
+
+  <!-- ============ APERÇU (maquette uniquement : remplace l'application) ============ -->
+  <style>
+    #demo { position:fixed; inset:0; display:none; background:var(--bg); z-index:3; }
+    #demo header { height:60px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; padding:0 22px; }
+    #demo header img { width:34px; height:34px; border-radius:10px; }
+    #demo header span { font-weight:800; font-size:14px; flex:1; }
+    #demo header em { font-style:normal; background:var(--blue); color:#fff; font-size:12px; font-weight:700; padding:9px 14px; border-radius:9px; }
+    #demo main { max-width:980px; margin:0 auto; padding:28px 22px; }
+    #demo h1 { margin:0 0 16px; font-size:28px; font-weight:900; letter-spacing:-.02em; }
+    #demo .rech { height:48px; background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:20px; }
+    #demo .grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:14px; }
+    #demo .grille div { height:150px; background:#fff; border:1px solid var(--line); border-radius:16px; }
+    #demo .rejouer { position:fixed; right:18px; bottom:18px; border:0; cursor:pointer; background:var(--ink); color:#fff; font:700 13px Inter, sans-serif; padding:12px 16px; border-radius:10px; }
+    #demo .note { font-size:12px; color:var(--muted); margin-top:16px; }
+  </style>
+  <div id="demo">
+    <header><img src="icons/icon-192.png" alt=""><span>Bibliothèque FSM</span><em>+ Déposer une notice machine</em></header>
+    <main>
+      <h1>Fiches machine</h1>
+      <div class="rech"></div>
+      <div class="grille"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+      <p class="note">Maquette : à cet endroit s'ouvre la vraie bibliothèque.</p>
+    </main>
+    <button class="rejouer" type="button" id="rejouer">↻ Rejouer l'ouverture</button>
+  </div>
+
+  <iframe id="app" title="Bibliothèque FSM" allow="camera; clipboard-write" style="display:none"></iframe>
+
+  <script src="config.js"></script>
+  <script>
+  {
+    /* ---------- Les petites machines (dessins au trait, roues animées) ---------- */
+    const T = 'fill="none" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
+    const B = 'fill="#2563EB"';
+    const L = 'fill="#DBEAFE"';
+    const roue = (x, y, r) => `<g class="roue"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#0F172A" stroke-width="3.2"/><line x1="${x}" y1="${y - r + 2}" x2="${x}" y2="${y + r - 2}" stroke="#0F172A" stroke-width="2"/></g>`;
+    const MACHINES = [
+      { nom: 'Transpalette', svg: `
+        <rect x="16" y="64" width="72" height="7" rx="2" ${L} stroke="#0F172A" stroke-width="3"/>
+        <rect x="80" y="50" width="16" height="21" rx="3" ${B}/>
+        <path d="M88 50 L104 16 M98 13 L111 19" ${T}/>
+        ${roue(88, 76, 6)}${roue(26, 76, 4)}${roue(58, 76, 4)}` },
+      { nom: 'Gerbeur', svg: `
+        <path d="M70 10 V72 M77 10 V72 M70 10 H77" ${T}/>
+        <rect x="32" y="24" width="34" height="18" rx="2" ${B}/>
+        <path d="M30 44 H70 M30 44 V40" ${T}/>
+        <rect x="77" y="44" width="20" height="28" rx="4" ${L} stroke="#0F172A" stroke-width="3"/>
+        <path d="M95 44 L108 16 M103 13 L114 18" ${T}/>
+        ${roue(88, 76, 6)}${roue(38, 77, 4)}` },
+      { nom: 'Chariot élévateur', svg: `
+        <path d="M34 8 V70 M39 8 V70" ${T}/>
+        <path d="M12 68 H36" ${T}/>
+        <rect x="40" y="46" width="52" height="24" rx="5" ${B}/>
+        <path d="M50 46 V20 H80 V46" ${T}/>
+        <path d="M58 46 V36 H70" ${T}/>
+        <rect x="90" y="50" width="12" height="20" rx="3" ${L} stroke="#0F172A" stroke-width="3"/>
+        ${roue(52, 73, 8)}${roue(86, 73, 8)}` },
+      { nom: 'Nacelle B3', svg: `
+        <rect x="22" y="60" width="74" height="12" rx="4" ${L} stroke="#0F172A" stroke-width="3"/>
+        <rect x="46" y="50" width="26" height="10" rx="3" ${B}/>
+        <path d="M58 52 L36 30" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+        <path d="M36 30 L84 16" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+        <path d="M48 44 L42 36" stroke="#2563EB" stroke-width="3" stroke-linecap="round"/>
+        <rect x="82" y="12" width="22" height="11" rx="2" ${B}/>
+        <path d="M84 12 V2 M102 12 V2 M84 3 H102" ${T}/>
+        ${roue(36, 76, 6)}${roue(82, 76, 6)}` },
+      { nom: 'PIRL', svg: `
+        <path d="M30 78 L52 24 M86 78 L82 24" ${T}/>
+        <path d="M35 66 H85 M40 54 H84 M45 42 H83" ${T}/>
+        <rect x="50" y="20" width="34" height="6" rx="2" ${B}/>
+        <path d="M52 20 V2 M82 20 V2 M52 3 H82 M52 11 H82" ${T}/>
+        ${roue(86, 78, 3.5)}` },
+      { nom: 'Presse à balles', svg: `
+        <rect x="32" y="16" width="56" height="58" rx="5" ${L} stroke="#0F172A" stroke-width="3.2"/>
+        <rect x="40" y="32" width="40" height="26" rx="3" ${B}/>
+        <path d="M60 4 V16 M48 4 H72 M40 66 H80" ${T}/>
+        <path d="M36 74 V79 M84 74 V79" ${T}/>` },
+      { nom: 'Scie à panneaux', svg: `
+        <rect x="16" y="8" width="88" height="64" rx="4" ${T}/>
+        <rect x="26" y="20" width="68" height="42" ${L}/>
+        <path d="M60 8 V72" ${T}/>
+        <g class="roue"><circle cx="60" cy="40" r="10" ${B}/><circle cx="60" cy="40" r="13" fill="none" stroke="#0F172A" stroke-width="3" stroke-dasharray="3 3"/></g>
+        <path d="M10 78 H110" ${T}/>` },
+      { nom: 'Filmeuse', svg: `
+        <rect x="22" y="28" width="48" height="38" rx="3" ${L} stroke="#0F172A" stroke-width="3"/>
+        <path d="M22 38 L70 30 M22 50 L70 42 M22 62 L70 54" stroke="#2563EB" stroke-width="3" fill="none"/>
+        <rect x="16" y="66" width="60" height="8" rx="4" ${T}/>
+        <path d="M94 8 V74 M86 74 H102" ${T}/>
+        <rect x="80" y="36" width="10" height="16" rx="3" ${B}/>` },
+      { nom: 'Autolaveuse', svg: `
+        <rect x="30" y="32" width="58" height="38" rx="8" ${L} stroke="#0F172A" stroke-width="3"/>
+        <rect x="36" y="26" width="34" height="8" rx="3" ${B}/>
+        <path d="M86 36 L102 14 M97 11 L108 17" ${T}/>
+        <path d="M22 78 H96" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+        ${roue(44, 72, 6)}${roue(76, 72, 6)}` }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const zone = $('machines');
+    zone.innerHTML = MACHINES.map(m => `<div class="machine" aria-hidden="true"><svg viewBox="0 0 120 84">${m.svg}</svg></div>`).join('');
+    $('points').innerHTML = MACHINES.map(() => '<i></i>').join('');
+    const els = Array.from(zone.children);
+    const points = Array.from($('points').children);
+    const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let idx = -1, timer = null, debut = 0, pret = false, fini = false, surFin = null;
+    const DUREE = 820;       // une machine toutes les 0,82 s
+    const MINIMUM = 3300;    // on laisse le temps de voir 4 machines
+
+    function suivante() {
+      const prev = els[idx];
+      if (prev) { prev.classList.add('roule', 'part'); prev.classList.remove('centre'); }
+      idx = (idx + 1) % els.length;
+      const el = els[idx];
+      el.classList.remove('part', 'centre');
+      el.classList.add('roule');
+      void el.offsetWidth;                       // repart de la droite
+      el.classList.add('centre');
+      setTimeout(() => el.classList.remove('roule'), reduit ? 0 : 620);
+      if (prev) setTimeout(() => prev.classList.remove('roule'), 450);
+      $('nomMachine').textContent = MACHINES[idx].nom;
+      $('etat').textContent = 'Chargement des fiches · ' + MACHINES[idx].nom;
+      points.forEach((p, i) => p.classList.toggle('on', i === idx));
+      const ecoule = Date.now() - debut;
+      $('jauge').style.width = Math.min(pret ? 100 : 88, 12 + ecoule / 90) + '%';
+      if (pret && ecoule >= MINIMUM) terminer();
+    }
+
+    function demarrer() {
+      els.forEach(e => e.classList.remove('centre', 'part', 'roule'));
+      idx = -1; pret = false; fini = false; debut = Date.now();
+      $('jauge').style.transition = 'none'; $('jauge').style.width = '0';
+      void $('jauge').offsetWidth; $('jauge').style.transition = '';
+      $('splash').classList.remove('fin'); $('splash').style.display = 'flex';
+      clearInterval(timer);
+      suivante();
+      timer = setInterval(suivante, DUREE);
+    }
+
+    function terminer() {
+      if (fini) return;
+      fini = true;
+      clearInterval(timer);
+      $('jauge').style.width = '100%';
+      $('etat').textContent = 'Bibliothèque prête';
+      setTimeout(() => {
+        $('splash').classList.add('fin');
+        if (surFin) surFin();
+        setTimeout(() => { $('splash').style.display = 'none'; }, 460);
+      }, 350);
+    }
+
+    /* Appelé quand l'application est chargée : on termine dès que le minimum est atteint. */
+    function appPrete() {
+      pret = true;
+      if (Date.now() - debut >= MINIMUM) terminer();
+    }
+
+    /* ---------- Lancement de l'application Apps Script ---------- */
+    const cfg = window.APP_CONFIG || {};
+    const base = cfg.APP_URL || '';
+    const params = new URLSearchParams(location.search);
+    const code = params.get('m');                                  // lien direct : ?m=MAC-3
+    const url = base + (code ? (base.indexOf('?') === -1 ? '?' : '&') + 'm=' + encodeURIComponent(code) : '');
+    const iframe = $('app');
+    $('lien-direct').href = url;
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+    function ouvrir() {
+      $('install').style.display = 'none';
+      if (!navigator.onLine) { $('splash').style.display = 'none'; $('hors-ligne').style.display = 'flex'; return; }
+      $('hors-ligne').style.display = 'none';
+      demarrer();
+      if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(base)) {
+        clearInterval(timer);
+        $('etat').textContent = "Adresse de l'application non renseignée (fichier config.js)";
+        return;
+      }
+      surFin = () => { iframe.style.display = 'block'; };
+      iframe.onload = appPrete;
+      iframe.src = url;
+      setTimeout(() => { if (!fini) $('secours').style.display = 'block'; }, 12000);
+    }
+    window.addEventListener('online', () => { if (!iframe.src) ouvrir(); });
+
+    /* ---------- Maquette : ?demo=1 rejoue l'ouverture sans charger l'application ---------- */
+    if (window.FSM_DEMO || params.get('demo') === '1') {
+      surFin = () => { $('demo').style.display = 'block'; };
+      const lancerDemo = () => { $('demo').style.display = 'none'; demarrer(); setTimeout(appPrete, 2600); };
+      $('rejouer').addEventListener('click', lancerDemo);
+      lancerDemo();
+    } else {
+      /* Application installée, ?app=1, lien vers une fiche ou ordinateur : ouverture directe.
+         Téléphone ou tablette dans le navigateur : page d'installation. */
+      const installee = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches
+        || window.navigator.standalone === true || params.get('mode') === 'app' || params.get('app') === '1';
+      const ua = navigator.userAgent || '';
+      const estIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      const estMobile = estIos || /Android|Mobile/i.test(ua);
+
+      if (installee || code || !estMobile) {
+        ouvrir();
+      } else {
+        $('splash').style.display = 'none';
+        $('install').style.display = 'block';
+        $(estIos ? 'aide-ios' : 'aide-autre').style.display = 'block';
+        let invite = null;
+        const btn = $('btn-install');
+        window.addEventListener('beforeinstallprompt', e => {
+          e.preventDefault(); invite = e;
+          btn.style.display = 'block';
+          $('aide-autre').style.display = 'none';
+        });
+        btn.addEventListener('click', () => {
+          if (!invite) return;
+          invite.prompt();
+          invite.userChoice.then(() => { invite = null; btn.style.display = 'none'; });
+        });
+        window.addEventListener('appinstalled', () => {
+          btn.style.display = 'none';
+          document.querySelector('#install .sous').textContent = "Installée ! Ouvrez l'icône « Bibliothèque FSM » sur votre écran d'accueil.";
+        });
+        $('lien-sans').addEventListener('click', e => { e.preventDefault(); ouvrir(); });
+      }
+    }
+  }
+  </script>
+</body>
+</html>
